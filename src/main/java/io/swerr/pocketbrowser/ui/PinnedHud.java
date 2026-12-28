@@ -8,7 +8,6 @@ import io.swerr.pocketbrowser.ui.widget.PagePanel;
 import io.swerr.pocketbrowser.ui.widget.Rect;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
 import io.swerr.pocketbrowser.util.GameCompatibility;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
@@ -16,7 +15,7 @@ public final class PinnedHud implements HudElement {
     private final PagePanel panel = new PagePanel();
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, DeltaTracker delta) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
         Config config = Config.get();
         if (!config.pinEnabled) {
             return;

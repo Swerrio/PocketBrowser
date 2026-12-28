@@ -173,7 +173,7 @@ public class PocketBrowserClient implements ClientModInitializer {
                         press -> open(screen, x + BUTTON_SIZE / 2.0D, y + BUTTON_SIZE / 2.0D), true)
                 .width(BUTTON_SIZE)
                 .sprite(PocketBrowser.id("icon/globe"), 15, 15)
-                .narration(narration -> Component.translatable("pocketbrowser.title"))
+                .createNarration(narration -> Component.translatable("pocketbrowser.title"))
                 .build();
         button.setTooltip(Tooltip.create(Component.translatable("pocketbrowser.button.tooltip")));
         button.setPosition(x, y);

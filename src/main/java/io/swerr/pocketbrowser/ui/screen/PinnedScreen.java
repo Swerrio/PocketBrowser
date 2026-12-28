@@ -63,7 +63,9 @@ public class PinnedScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         Rect frame = frame();
         PinnedWindow.draw(graphics, font, frame, panel, true, mouseX, mouseY);
 

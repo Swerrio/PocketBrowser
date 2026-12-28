@@ -8,8 +8,9 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.textures.FilterMode;
 import io.swerr.pocketbrowser.PocketBrowser;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.renderer.texture.ExternalTextureProvider;
 import net.minecraft.client.renderer.texture.TextureManager;
+import net.minecraft.client.renderer.texture.TextureResources;
 import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.Nullable;
 
@@ -23,15 +24,8 @@ public final class PageTexture implements AutoCloseable {
     private final Identifier name = PocketBrowser.id("page/" + NAMES.incrementAndGet());
     private volatile long shown;
 
-    private static final class SmoothTexture extends DynamicTexture {
-        private SmoothTexture(NativeImage image) {
-            super(() -> "Pocket Browser page", image);
-            this.sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR);
-        }
-    }
-
     @Nullable
-    private DynamicTexture texture;
+    private TextureResources texture;
     private int width;
     private int height;
     private volatile boolean disposed;
@@ -89,33 +83,33 @@ public final class PageTexture implements AutoCloseable {
         int frameWidth = frame.getWidth();
         int frameHeight = frame.getHeight();
 
-        if (texture != null && (frameWidth != width || frameHeight != height)) {
+        try (frame) {
+            if (texture != null && frameWidth == width && frameHeight == height) {
+                frame.writeToGpuTexture(RenderSystem.getDevice().createCommandEncoder(), texture.texture());
+                return;
+            }
+
+            releaseTexture(textures);
+            TextureResources created = TextureResources.from2dImage(() -> "Pocket Browser page", frame,
+                    RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
+            try {
+                textures.registerProvider(name, new ExternalTextureProvider(created));
+            } catch (RuntimeException e) {
+                created.close();
+                throw e;
+            }
+            texture = created;
+            width = frameWidth;
+            height = frameHeight;
+        }
+    }
+
+    private void releaseTexture(TextureManager textures) {
+        if (texture != null) {
             textures.release(name);
+            texture.close();
             texture = null;
         }
-
-        if (texture != null) {
-            texture.setPixels(frame);
-            texture.upload();
-            return;
-        }
-
-        SmoothTexture created;
-        try {
-            created = new SmoothTexture(frame);
-        } catch (RuntimeException e) {
-            frame.close();
-            throw e;
-        }
-        try {
-            textures.register(name, created);
-        } catch (RuntimeException e) {
-            created.close();
-            throw e;
-        }
-        texture = created;
-        width = frameWidth;
-        height = frameHeight;
     }
 
     public Identifier name() {
@@ -134,10 +128,7 @@ public final class PageTexture implements AutoCloseable {
     public void close() {
         disposed = true;
         drop();
-        if (texture != null) {
-            Minecraft.getInstance().getTextureManager().release(name);
-            texture = null;
-        }
+        releaseTexture(Minecraft.getInstance().getTextureManager());
         width = 0;
         height = 0;
     }

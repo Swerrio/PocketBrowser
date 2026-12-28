@@ -10,7 +10,7 @@ import io.swerr.pocketbrowser.ui.theme.Theme;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.ARGB;
 import org.jetbrains.annotations.Nullable;
@@ -75,7 +75,7 @@ public final class PagePanel {
             return false;
         }
 
-        graphics.blit(RenderPipelines.GUI_TEXTURED, texture.name(),
+        graphics.blit(GuiPipeline.TEXTURED, texture.name(),
                 x0, y0, 0.0F, 0.0F,
                 width(), height(),
                 texture.width(), texture.height(),

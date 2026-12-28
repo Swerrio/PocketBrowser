@@ -116,8 +116,8 @@ public class SettingsScreen extends Screen {
     }
 
     private static void hide(Row row) {
-        row.label().visible = false;
-        row.control().visible = false;
+        row.label().setVisible(false);
+        row.control().setVisible(false);
         row.control().active = false;
     }
 
@@ -135,11 +135,11 @@ public class SettingsScreen extends Screen {
             Row row = page.get(slot);
             int top = CONTENT_TOP + slot * rowHeight;
 
-            row.label().visible = true;
+            row.label().setVisible(true);
             row.label().setPosition(left, top);
             row.label().setSize(labelWidth, controlHeight);
 
-            row.control().visible = true;
+            row.control().setVisible(true);
             row.control().active = true;
             row.control().setPosition(left + rowWidth - controlWidth, top);
             row.control().setSize(controlWidth, controlHeight);
@@ -356,16 +356,16 @@ public class SettingsScreen extends Screen {
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractBackground(graphics, mouseX, mouseY, partialTick);
+    public void extractBackground(GuiGraphicsExtractor graphics) {
+        super.extractBackground(graphics);
         if (!Theme.isVanilla()) {
             graphics.fill(0, 0, width, height, Theme.SCRIM);
         }
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
         graphics.centeredText(font, title, width / 2, TITLE_TOP,
                 Theme.isVanilla() ? 0xFFFFFFFF : Theme.TEXT);
         Theme.separator(graphics, 0, width, height - FOOTER, 1.0F);

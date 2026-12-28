@@ -2,11 +2,11 @@ package io.swerr.pocketbrowser.ui.widget;
 
 import io.swerr.pocketbrowser.ui.theme.Theme;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.WidgetSprites;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
@@ -30,15 +30,14 @@ public class TabHeader extends AbstractWidget {
     }
 
     @Override
-    protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY,
-                                            float partialTick) {
-        boolean lit = isHoveredOrFocused();
+    protected void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
+        boolean lit = isHovered() || isFocused();
         int x1 = getX() + getWidth();
         int y1 = getY() + getHeight();
         int colour;
 
         if (Theme.isVanilla()) {
-            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SPRITES.get(selected, lit),
+            graphics.blitSprite(GuiPipeline.TEXTURED, SPRITES.get(selected, lit),
                     getX(), getY(), getWidth(), getHeight());
             colour = selected ? 0xFFFFFFFF : 0xFFA0A0A0;
         } else {

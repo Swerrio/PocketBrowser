@@ -99,7 +99,7 @@ jobs:
           modrinth-id: RHFAeE3z
           modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
           files: |
-            build/libs/!(*-@(dev|sources|javadoc)).jar
+            build/libs/pocketbrowser-${{ env.MOD_VERSION }}+${{ env.MC_VERSION }}.jar
           version: ${{ env.MOD_VERSION }}+${{ env.MC_VERSION }}
           name: MC ${{ env.MC_VERSION }} // Pocket Browser ${{ env.MOD_VERSION }}
           version-type: release
@@ -112,7 +112,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: jar-${{ matrix.branch }}
-          path: build/libs/pocketbrowser-*.jar
+          path: build/libs/pocketbrowser-${{ env.MOD_VERSION }}+${{ env.MC_VERSION }}.jar
           if-no-files-found: error
 
   release:
@@ -129,16 +129,54 @@ jobs:
       - name: Collect the jars
         uses: actions/download-artifact@v8
         with:
+          pattern: jar-*
           path: jars
           merge-multiple: true
 
-      - name: Create the release
+      - name: Add missing jars to the mod release
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          find jars -name '*-sources.jar' -delete
-          ls -la jars
-          gh release create "${GITHUB_REF_NAME}" \
-            --title "${GITHUB_REF_NAME#v}" \
-            --notes-file CHANGELOG.md \
-            jars/*.jar
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME%%+*}"
+          version="${tag#v}"
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases?per_page=100" |
+            jq 'add // []' > releases.json
+
+          # Only take the matching binary from each published Minecraft-specific release.
+          jq -r --arg tag "$tag" --arg version "$version" '
+            .[] | select(.draft == false and (.tag_name | startswith($tag + "+")))
+            | (.tag_name | ltrimstr($tag + "+")) as $mc
+            | select($mc | test("^[0-9]+([.][0-9]+)+$"))
+            | .assets[] | select(.state == "uploaded" and .name == ("pocketbrowser-" + $version + "+" + $mc + ".jar"))
+            | [.id, .name] | @tsv
+          ' releases.json > legacy.tsv
+
+          jq -r --arg tag "$tag" '.[] | select(.tag_name == $tag) | .assets[].name' releases.json > existing.txt
+          while IFS=$'\t' read -r id name; do
+            if [[ ! -e "jars/$name" ]] && ! grep -Fxq "$name" existing.txt; then
+              gh api -H 'Accept: application/octet-stream' "repos/$GITHUB_REPOSITORY/releases/assets/$id" > "jars/$name"
+            fi
+          done < legacy.tsv
+
+          files=()
+          for file in jars/pocketbrowser-"$version"+*.jar; do
+            name=${file##*/}
+            if grep -Fxq "$name" existing.txt; then
+              continue
+            fi
+            jar_version=${name#pocketbrowser-}
+            unzip -p "$file" fabric.mod.json |
+              jq -e --arg expected "${jar_version%.jar}" '.id == "pocketbrowser" and .version == $expected' > /dev/null
+            files+=("$file")
+          done
+
+          if jq -e --arg tag "$tag" 'any(.[]; .tag_name == $tag)' releases.json > /dev/null; then
+            if (( ${#files[@]} )); then
+              gh release upload "$tag" "${files[@]}"
+            fi
+          else
+            gh release create "$tag" --target "$GITHUB_SHA" --title "$version" \
+              --notes-file CHANGELOG.md "${files[@]}"
+          fi

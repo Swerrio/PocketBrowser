@@ -21,6 +21,13 @@
       "io.swerr.pocketbrowser.client.PocketBrowserModMenuCompat"
     ]
   },
+  "custom": {
+    "modmenu": {
+      "links": {
+        "modmenu.modrinth": "https://modrinth.com/mod/pocketbrowser"
+      }
+    }
+  },
   "suggests": {
     "modmenu": "*"
   },
